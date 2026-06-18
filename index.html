@@ -1,11 +1,14 @@
-<!-- introvibe — a real, multi-user, consent-first ice-breaker.
-     People register, join a spot, and send "vibes" others can accept or let quietly lapse.
-     Data layer is isolated in `db` so it can be swapped for Supabase/Firebase to ship publicly. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>introvibe</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root{
     --ink:#16171D; --ink-2:#1E2027; --surface:#23262F; --surface-2:#2B2F39;
@@ -15,19 +18,15 @@
   }
   *{box-sizing:border-box; margin:0; padding:0}
   html,body{height:100%}
-  body{
-    font-family:var(--sans);
+  body{ font-family:var(--sans);
     background:radial-gradient(120% 80% at 50% -10%, rgba(232,185,140,.14), transparent 55%), var(--ink);
     color:var(--text); display:flex; align-items:center; justify-content:center;
-    min-height:100dvh; padding:18px; -webkit-font-smoothing:antialiased;
-  }
-  .phone{
-    width:100%; max-width:392px; height:min(820px,94dvh);
+    min-height:100dvh; padding:18px; -webkit-font-smoothing:antialiased; }
+  .phone{ width:100%; max-width:392px; height:min(820px,94dvh);
     background:linear-gradient(180deg,var(--ink-2),var(--ink));
     border-radius:38px; border:1px solid rgba(255,255,255,.06);
     box-shadow:0 40px 90px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04);
-    position:relative; overflow:hidden; display:flex; flex-direction:column;
-  }
+    position:relative; overflow:hidden; display:flex; flex-direction:column; }
   .statusbar{ display:flex; justify-content:space-between; align-items:center; padding:14px 26px 4px; font-size:12px; color:var(--faint) }
   .demo-pill{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--warm); border:1px solid rgba(232,185,140,.32); padding:2px 8px; border-radius:999px }
   .top{ padding:8px 26px 4px; display:flex; align-items:center; justify-content:space-between }
@@ -38,8 +37,6 @@
   .spotbtn:focus-visible{ outline:2px solid var(--warm); outline-offset:2px }
   .screen{ flex:1; overflow-y:auto; padding:6px 22px 24px }
   .screen::-webkit-scrollbar{ width:0 }
-
-  /* orbs */
   .orb-wrap{ display:flex; flex-direction:column; align-items:center; padding:16px 0 4px }
   .orb{ width:138px; height:138px; border-radius:50%; display:grid; place-items:center; cursor:pointer;
     background:radial-gradient(circle at 38% 32%,#F4D3AC,var(--warm) 42%,var(--warm-deep) 78%);
@@ -48,23 +45,17 @@
   .orb.closed{ background:radial-gradient(circle at 38% 32%,#3a3d49,#262932 60%,#1d2027);
     box-shadow:0 0 0 1px rgba(255,255,255,.05),inset 0 0 40px rgba(0,0,0,.45); color:var(--faint) }
   .orb.closed:active{ transform:scale(.97) }
-  @media (prefers-reduced-motion:no-preference){
-    .orb.open{ animation:breathe 5s ease-in-out infinite }
-    .orb.closed{ animation:breathe-faint 7s ease-in-out infinite } }
+  @media (prefers-reduced-motion:no-preference){ .orb.open{ animation:breathe 5s ease-in-out infinite } .orb.closed{ animation:breathe-faint 7s ease-in-out infinite } }
   @keyframes breathe{0%,100%{transform:scale(1);box-shadow:0 0 0 1px rgba(255,255,255,.12),0 0 50px -8px rgba(232,185,140,.5)}50%{transform:scale(1.045);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 0 80px 2px rgba(232,185,140,.7)}}
   @keyframes breathe-faint{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
   .orb-label{ margin-top:16px; text-align:center }
   .orb-label h2{ font-family:var(--serif); font-weight:500; font-size:19px; margin-bottom:5px }
   .orb-label p{ font-size:13px; color:var(--muted); line-height:1.5; max-width:250px; margin:0 auto }
-
-  /* tints */
-  .t-warm{ background:radial-gradient(circle at 38% 34%,#F4D3AC,var(--warm) 55%,var(--warm-deep)); }
-  .t-sage{ background:radial-gradient(circle at 38% 34%,#d6ecd4,var(--sage) 55%,#7fae7d); }
-  .t-dusk{ background:radial-gradient(circle at 38% 34%,#cfe3f6,var(--dusk) 55%,#5f8fbf); }
-  .t-plum{ background:radial-gradient(circle at 38% 34%,#ecd9ee,var(--plum) 55%,#a679ab); }
-  .t-clay{ background:radial-gradient(circle at 38% 34%,#f4d6c9,var(--clay) 55%,#c47a61); }
-
-  /* buttons + inputs */
+  .t-warm{ background:radial-gradient(circle at 38% 34%,#F4D3AC,var(--warm) 55%,var(--warm-deep)) }
+  .t-sage{ background:radial-gradient(circle at 38% 34%,#d6ecd4,var(--sage) 55%,#7fae7d) }
+  .t-dusk{ background:radial-gradient(circle at 38% 34%,#cfe3f6,var(--dusk) 55%,#5f8fbf) }
+  .t-plum{ background:radial-gradient(circle at 38% 34%,#ecd9ee,var(--plum) 55%,#a679ab) }
+  .t-clay{ background:radial-gradient(circle at 38% 34%,#f4d6c9,var(--clay) 55%,#c47a61) }
   .btn{ font-family:var(--sans); font-size:15px; font-weight:500; border:none; border-radius:15px; padding:14px 20px; cursor:pointer; width:100%; transition:transform .12s ease,opacity .2s ease }
   .btn:active{ transform:scale(.985) } .btn[disabled]{ opacity:.45; cursor:default }
   .btn:focus-visible{ outline:2px solid var(--warm); outline-offset:2px }
@@ -74,13 +65,10 @@
   .field{ margin-top:14px }
   .field label{ font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--faint); display:block; margin-bottom:7px }
   .field input{ width:100%; font-family:var(--sans); font-size:15px; color:var(--text); background:var(--surface); border:1px solid rgba(255,255,255,.08); border-radius:13px; padding:13px 14px }
-  .field input:focus{ outline:none; border-color:var(--warm) }
-  .field input::placeholder{ color:var(--faint) }
+  .field input:focus{ outline:none; border-color:var(--warm) } .field input::placeholder{ color:var(--faint) }
   .tints{ display:flex; gap:12px; margin-top:8px }
   .tint{ width:42px; height:42px; border-radius:50%; cursor:pointer; border:2px solid transparent }
   .tint.sel{ border-color:var(--text) } .tint:focus-visible{ outline:2px solid var(--warm); outline-offset:2px }
-
-  /* nearby */
   .section-label{ font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:var(--faint); margin:22px 4px 12px; display:flex; justify-content:space-between }
   .person{ display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid rgba(255,255,255,.05); border-radius:18px; padding:13px; margin-bottom:11px; cursor:pointer; transition:.15s; text-align:left; width:100%; font-family:var(--sans); color:var(--text) }
   .person:hover{ background:var(--surface-2); border-color:rgba(232,185,140,.25) }
@@ -91,14 +79,11 @@
   .pmeta .vibe{ font-size:13px; color:var(--muted); margin-top:2px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
   .pdist{ font-size:12px; color:var(--faint); flex:none; align-self:flex-start; padding-top:3px }
   .empty{ text-align:center; color:var(--faint); font-size:13px; line-height:1.6; padding:26px 10px }
-
   .banner{ background:rgba(168,201,166,.12); border:1px solid rgba(168,201,166,.35); border-radius:16px; padding:13px 15px; margin:14px 0 2px; display:flex; align-items:center; gap:12px; cursor:pointer; width:100%; text-align:left; font-family:var(--sans); color:var(--text) }
   .banner .pulse{ width:10px; height:10px; border-radius:50%; background:var(--sage); flex:none }
   @media (prefers-reduced-motion:no-preference){ .banner .pulse{ animation:pulse 1.6s ease-in-out infinite } }
   @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1; box-shadow:0 0 12px var(--sage)}}
   .banner b{ font-weight:600 } .banner span{ font-size:13px; line-height:1.4 }
-
-  /* panels */
   .panel{ padding-top:4px }
   .ring-wrap{ display:grid; place-items:center; padding:22px 0 4px; position:relative }
   .ring-wrap .center{ position:absolute; inset:0; display:grid; place-items:center; text-align:center }
@@ -108,6 +93,8 @@
   .panel .lede{ font-size:14px; color:var(--muted); text-align:center; line-height:1.55; margin:10px auto 0; max-width:285px }
   .opener{ margin-top:18px; background:var(--surface); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px }
   .opener .lbl{ font-size:11px; text-transform:uppercase; letter-spacing:.12em; color:var(--faint); margin-bottom:10px }
+  .opener input{ width:100%; font-family:var(--sans); font-size:14px; color:var(--text); background:var(--surface-2); border:1px solid rgba(255,255,255,.08); border-radius:12px; padding:12px }
+  .opener input:focus{ outline:none; border-color:var(--warm) }
   .chips{ display:flex; flex-wrap:wrap; gap:8px }
   .chip{ font-family:var(--sans); font-size:13px; color:var(--text); background:var(--surface-2); border:1px solid rgba(255,255,255,.07); border-radius:999px; padding:8px 13px; cursor:pointer; transition:.15s }
   .chip:hover{ border-color:rgba(232,185,140,.4) } .chip.sel{ background:rgba(232,185,140,.16); border-color:var(--warm); color:var(--warm) }
@@ -116,23 +103,22 @@
   .handoff .row{ display:flex; gap:10px; font-size:14px; line-height:1.5; margin-bottom:9px } .handoff .row:last-child{ margin-bottom:0 }
   .handoff .row .k{ color:var(--sage); flex:none; width:72px; font-weight:600 } .handoff .row .v{ color:var(--text) }
   .footnote{ font-size:11px; color:var(--faint); text-align:center; line-height:1.6; margin-top:20px; padding:0 6px }
-
-  /* sheet */
+  .footnote a{ color:var(--warm) }
   .sheet-bg{ position:absolute; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; z-index:20 }
   .sheet{ width:100%; background:var(--ink-2); border-radius:26px 26px 0 0; border-top:1px solid rgba(255,255,255,.08); padding:22px 22px 26px; animation:up .3s ease both }
   @keyframes up{from{transform:translateY(40px); opacity:0}to{transform:none; opacity:1}}
   .sheet h3{ font-family:var(--serif); font-weight:500; font-size:19px; margin-bottom:4px }
   .sheet p{ font-size:13px; color:var(--muted); line-height:1.5 }
-  .seg{ display:flex; gap:8px; margin-top:14px }
-  .seg button{ flex:1; font-family:var(--sans); font-size:13px; color:var(--muted); background:var(--surface); border:1px solid rgba(255,255,255,.08); border-radius:11px; padding:11px; cursor:pointer }
-  .seg button.on{ color:var(--warm); border-color:var(--warm); background:rgba(232,185,140,.12) }
-
   .fade-in{ animation:fade .4s ease both } @keyframes fade{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
   .toast{ position:absolute; bottom:18px; left:50%; transform:translateX(-50%); background:var(--surface-2); border:1px solid rgba(255,255,255,.1); color:var(--text); font-size:13px; padding:10px 16px; border-radius:12px; z-index:30; max-width:88%; text-align:center }
+  .setup{ padding:8px 4px } .setup h2{ font-family:var(--serif); font-weight:500; font-size:21px; margin-bottom:8px }
+  .setup ol{ margin:14px 0 0 18px; font-size:13.5px; color:var(--muted); line-height:1.7 }
+  .setup code{ background:var(--surface); padding:2px 6px; border-radius:6px; color:var(--warm); font-size:12px }
 </style>
-
+</head>
+<body>
 <div class="phone">
-  <div class="statusbar"><span id="clock">9:41</span><span class="demo-pill">live preview</span></div>
+  <div class="statusbar"><span id="clock">9:41</span><span class="demo-pill">introvibe</span></div>
   <div class="top">
     <div class="wordmark">introvibe<span class="dot">.</span></div>
     <button class="spotbtn" id="spotbtn" onclick="openSpotSheet()" style="display:none">📍 <b id="spotname">LOBBY</b></button>
@@ -141,47 +127,34 @@
 </div>
 
 <script>
-/* ============================ data layer ============================ */
-/* Everything that touches storage lives here. Swap these 8 methods for
-   Supabase/Firebase calls to ship publicly — nothing else changes. */
-const db = {
-  async getMe(){ try{ const r=await window.storage.get('me',false); return r? JSON.parse(r.value):null }catch(e){ return null } },
-  async setMe(me){ try{ await window.storage.set('me',JSON.stringify(me),false) }catch(e){} },
-  async beat(room,p){ try{ await window.storage.set(`presence:${room}:${p.id}`,JSON.stringify(p),true) }catch(e){} },
-  async leave(room,id){ try{ await window.storage.delete(`presence:${room}:${id}`,true) }catch(e){} },
-  async present(room){ const out=[]; try{
-      const l=await window.storage.list(`presence:${room}:`,true); if(!l||!l.keys) return out;
-      for(const k of l.keys){ try{ const r=await window.storage.get(k,true); if(r) out.push(JSON.parse(r.value)) }catch(e){} }
-    }catch(e){} return out; },
-  async sendVibe(room,v){ try{ await window.storage.set(`vibe:${room}:${v.to.id}:${v.from.id}`,JSON.stringify(v),true) }catch(e){} },
-  async getVibe(room,toId,fromId){ try{ const r=await window.storage.get(`vibe:${room}:${toId}:${fromId}`,true); return r?JSON.parse(r.value):null }catch(e){ return null } },
-  async dropVibe(room,toId,fromId){ try{ await window.storage.delete(`vibe:${room}:${toId}:${fromId}`,true) }catch(e){} },
-  async incoming(room,myId){ const out=[]; try{
-      const l=await window.storage.list(`vibe:${room}:${myId}:`,true); if(!l||!l.keys) return out;
-      for(const k of l.keys){ try{ const r=await window.storage.get(k,true); if(r) out.push(JSON.parse(r.value)) }catch(e){} }
-    }catch(e){} return out; },
-};
+/* ====================== CONFIG — paste your two Supabase values here ====================== */
+const SUPABASE_URL = "https://ingqexzzpdtqujkbcowy.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImluZ3FleHp6cGR0cXVqa2Jjb3d5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3NjU4ODMsImV4cCI6MjA5NzM0MTg4M30._E8zvt_7QsNb5nEbS2eZeo1Zl_Xy4PeZdfPyGqcnHxA";
+/* ========================================================================================= */
 
-/* ============================ helpers ============================ */
-const TIMEOUT=30, ALIVE=20000;
+const CONFIGURED = !SUPABASE_URL.includes("YOUR-PROJECT") && !!SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes("YOUR-ANON");
+const TIMEOUT=30;
 const openers=['Just saying hi','Mind some company?','What are you into?','Fellow introvert here'];
 const tints=['warm','sage','dusk','plum','clay'];
-let me=null, room='LOBBY', spotLabel='LOBBY', coords=null;
-let open=false, view='boot', tick=0, loop=null, ticket=null;
+
+let client=null, me=null, profile=null, room='LOBBY', spotLabel='LOBBY', coords=null;
+let open=false, view='boot', draftTint='warm';
+let presenceChan=null, vibesChan=null, ticker=null;
+let nearby=[], inbox=[], currentVibe=null;
 
 const screen=document.getElementById('screen');
 const $=id=>document.getElementById(id);
 const esc=s=>(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const sanitize=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,16)||'LOBBY';
 function show(html){ screen.innerHTML=`<div class="fade-in">${html}</div>` }
-function toast(t){ const e=document.createElement('div'); e.className='toast'; e.textContent=t; document.querySelector('.phone').appendChild(e); setTimeout(()=>e.remove(),2200) }
-function uid(){ return (crypto.randomUUID?crypto.randomUUID():'u'+Math.random().toString(36).slice(2)).slice(0,12) }
-function clock(){ const d=new Date(); $('clock').textContent=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) }
+function toast(t){ const e=document.createElement('div'); e.className='toast'; e.textContent=t; document.querySelector('.phone').appendChild(e); setTimeout(()=>e.remove(),2400) }
+function clock(){ $('clock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) }
 setInterval(clock,10000); clock();
-
+function loadProfile(){ try{ return JSON.parse(localStorage.getItem('introvibe_profile')) }catch(e){ return null } }
+function saveProfile(p){ try{ localStorage.setItem('introvibe_profile', JSON.stringify(p)) }catch(e){} }
 function geohash(lat,lon,prec=7){ const b='0123456789bcdefghjkmnpqrstuvwxyz'; let i=0,bit=0,ev=true,h='',la=[-90,90],lo=[-180,180];
   while(h.length<prec){ if(ev){ const m=(lo[0]+lo[1])/2; if(lon>=m){i=i*2+1;lo[0]=m}else{i*=2;lo[1]=m} } else { const m=(la[0]+la[1])/2; if(lat>=m){i=i*2+1;la[0]=m}else{i*=2;la[1]=m} } ev=!ev; if(++bit==5){h+=b[i];bit=0;i=0} } return h; }
-function distM(a,b){ if(!a||!b) return null; const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180,la1=a.lat*Math.PI/180,la2=b.lat*Math.PI/180;
+function distM(a,b){ if(!a||!b||a.lat==null||b.lat==null) return null; const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180,la1=a.lat*Math.PI/180,la2=b.lat*Math.PI/180;
   const x=Math.sin(dLa/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLo/2)**2; return Math.round(2*R*Math.asin(Math.sqrt(x))); }
 function ringSvg(s,total,label){ const r=64,c=2*Math.PI*r,off=c*(1-s/total);
   return `<div class="ring-wrap"><svg width="166" height="166" viewBox="0 0 166 166" style="transform:rotate(-90deg)">
@@ -191,72 +164,74 @@ function ringSvg(s,total,label){ const r=64,c=2*Math.PI*r,off=c*(1-s/total);
     <div class="center"><div><div class="big" id="ringnum">${s}</div><div class="sub">${label}</div></div></div></div>`; }
 function ringSet(s,total){ const fg=$('ringfg'),n=$('ringnum'); if(!fg||!n) return; const r=64,c=2*Math.PI*r; fg.style.strokeDashoffset=c*(1-s/total); n.textContent=Math.max(0,s); }
 
-/* ============================ screens ============================ */
-function renderRegister(draft){
-  view='register'; $('spotbtn').style.display='none';
-  draft=draft||{name:'',vibe:'',tint:'warm'};
-  show(`<div class="orb-wrap" style="padding:20px 0 0"><div class="orb open t-${draft.tint}" id="prevorb" style="cursor:default">you</div></div>
-    <div class="orb-label"><h2>Set up your presence</h2><p>This is all anyone sees before you say yes to a hello.</p></div>
-    <div class="field"><label>What should people call you</label>
-      <input id="r_name" maxlength="20" placeholder="First name or a handle" value="${esc(draft.name)}"></div>
-    <div class="field"><label>Your vibe right now (optional)</label>
-      <input id="r_vibe" maxlength="48" placeholder="e.g. reading, open to a chat" value="${esc(draft.vibe)}"></div>
-    <div class="field"><label>Pick a tint</label><div class="tints" id="tints">
-      ${tints.map(t=>`<button class="tint t-${t} ${t===draft.tint?'sel':''}" aria-label="${t}" onclick="pickTint('${t}')"></button>`).join('')}</div></div>
-    <div class="btn-row"><button class="btn btn-primary" onclick="saveRegister()">Start vibing</button></div>
-    <p class="footnote">No phone number, no email. Your profile lives on your device until you choose to appear.</p>`);
+/* ====================== screens ====================== */
+function renderSetup(){ view='setup';
+  show(`<div class="setup"><h2>One-time setup</h2>
+    <p style="font-size:13.5px;color:var(--muted);line-height:1.6">This app needs a free Supabase project to connect real people. It takes about 5 minutes.</p>
+    <ol>
+      <li>Create a free project at <code>supabase.com</code></li>
+      <li>In <b>Authentication &rarr; Sign In / Providers</b>, turn on <b>Anonymous sign-ins</b></li>
+      <li>In the <b>SQL Editor</b>, run the schema from the <code>schema.sql</code> file</li>
+      <li>In <b>Project Settings &rarr; API</b>, copy the <b>Project URL</b> and <b>anon public key</b></li>
+      <li>Paste both into the <code>CONFIG</code> block at the top of this file, save, and re-open</li>
+    </ol>
+    <p class="footnote">Full step-by-step is in the SETUP guide that came with this file.</p></div>`);
 }
-let draftTint='warm';
+function renderError(msg,hint){ view='error';
+  show(`<div class="panel"><div class="orb-wrap" style="padding:24px 0 0"><div class="orb closed" style="cursor:default;animation:none">!</div></div>
+    <h2>Couldn\u2019t connect</h2><p class="lede">${esc(msg)}</p>${hint?`<p class="footnote">${hint}</p>`:''}
+    <div class="btn-row"><button class="btn btn-primary" onclick="location.reload()">Try again</button></div></div>`);
+}
+function renderRegister(){ view='register'; $('spotbtn').style.display='none';
+  const d=profile||{name:'',vibe:'',tint:'warm'}; draftTint=d.tint;
+  show(`<div class="orb-wrap" style="padding:20px 0 0"><div class="orb open t-${d.tint}" id="prevorb" style="cursor:default">you</div></div>
+    <div class="orb-label"><h2>Set up your presence</h2><p>This is all anyone sees before you say yes to a hello.</p></div>
+    <div class="field"><label>What should people call you</label><input id="r_name" maxlength="20" placeholder="First name or a handle" value="${esc(d.name)}"></div>
+    <div class="field"><label>Your vibe right now (optional)</label><input id="r_vibe" maxlength="48" placeholder="e.g. reading, open to a chat" value="${esc(d.vibe)}"></div>
+    <div class="field"><label>Pick a tint</label><div class="tints">${tints.map(t=>`<button class="tint t-${t} ${t===d.tint?'sel':''}" aria-label="${t}" onclick="pickTint('${t}')"></button>`).join('')}</div></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="saveRegister()">Start vibing</button></div>
+    <p class="footnote">No phone number, no email. Your profile stays on this device until you choose to appear.</p>`);
+}
 function pickTint(t){ draftTint=t; document.querySelectorAll('.tint').forEach(e=>e.classList.toggle('sel',e.classList.contains('t-'+t)));
   const o=$('prevorb'); if(o){ tints.forEach(x=>o.classList.remove('t-'+x)); o.classList.add('t-'+t); } }
-async function saveRegister(){
-  const name=$('r_name').value.trim(); if(!name){ toast('Pick a name first'); return; }
-  me={ id: me?.id||uid(), name, vibe:$('r_vibe').value.trim(), tint:draftTint };
-  await db.setMe(me); renderHome();
-}
+function saveRegister(){ const name=$('r_name').value.trim(); if(!name){ toast('Pick a name first'); return; }
+  profile={ name, vibe:$('r_vibe').value.trim(), tint:draftTint }; saveProfile(profile); renderHome(); }
 
-function renderHome(){
-  view='home'; $('spotbtn').style.display='flex'; $('spotname').textContent=spotLabel;
-  const orb=`<div class="orb-wrap"><div class="orb ${open?'open t-'+me.tint:'closed'}" tabindex="0" role="button"
+function renderHome(){ view='home'; $('spotbtn').style.display='flex'; $('spotname').textContent=spotLabel;
+  show(`<div class="orb-wrap"><div class="orb ${open?'open t-'+profile.tint:'closed'}" tabindex="0" role="button"
       aria-label="${open?'Open. Tap to go heads down':'Heads down. Tap to open up'}"
       onclick="toggleOpen()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleOpen()}">${open?'open':'heads down'}</div>
     <div class="orb-label"><h2>${open?'You\u2019re open to vibe':'You\u2019re heads down'}</h2>
-      <p>${open?'People at <b>'+esc(spotLabel)+'</b> can ask to say hi. You decide every time.':'Nobody can reach you. Tap the orb when you\u2019re up for company.'}</p></div></div>`;
-  show(orb+`<div id="hbanner"></div><div id="hlist"></div>`);
-  refreshHome(true);
+      <p>${open?'People at <b>'+esc(spotLabel)+'</b> can ask to say hi. You decide every time.':'Nobody can reach you. Tap the orb when you\u2019re up for company.'}</p></div></div>
+    <div id="hbanner"></div><div id="hlist"></div>`);
+  if(open){ refreshHomeList(); refreshBanner(); }
 }
-function toggleOpen(){ open=!open; if(open){ beatNow(); } else if(me){ db.leave(room,me.id); } renderHome(); }
-
-async function refreshHome(initial){
-  if(view!=='home') return;
-  const list=$('hlist'), bn=$('hbanner'); if(!list) return;
-  if(!open){ list.innerHTML=''; bn.innerHTML=''; return; }
-  // incoming check
-  const inc=(await db.incoming(room,me.id)).filter(v=>v.status==='pending' && Date.now()<v.expiresAt);
-  bn.innerHTML = inc.length ? `<button class="banner" onclick="renderIncoming()"><span class="pulse"></span>
-      <span><b>${inc.length} ${inc.length>1?'people want':'person wants'} to say hi.</b><br>Tap to decide — or let it pass.</span></button>` : '';
-  // presence
-  const now=Date.now();
-  let ppl=(await db.present(room)).filter(p=>p.id!==me.id && p.open && now-p.ts<ALIVE);
-  ppl=ppl.map(p=>({ ...p, d: distM(coords,p.coords) }))
-         .filter(p=>p.d===null || p.d<=50)
-         .sort((a,b)=>(a.d??999)-(b.d??999));
-  list.innerHTML = `<div class="section-label"><span>Open at this spot</span><span>${ppl.length}</span></div>` + (
-    ppl.length ? ppl.map(p=>`<button class="person" onclick='renderCompose(${JSON.stringify(p).replace(/'/g,"&#39;")})'>
-        <div class="pdot t-${p.tint}"></div>
-        <div class="pmeta"><div class="name">${esc(p.name)}</div><div class="vibe">${esc(p.vibe)||'Open to a hello'}</div></div>
+async function toggleOpen(){ open=!open;
+  if(open){ await joinPresence(); await joinVibes(); }
+  else { await leavePresence(); await leaveVibes(); nearby=[]; inbox=[]; }
+  renderHome();
+}
+function refreshHomeList(){ if(view!=='home') return; const list=$('hlist'); if(!list||!open) return;
+  const ppl=nearby.map(p=>({ ...p, d:distM(coords,{lat:p.lat,lng:p.lng}) }))
+                  .filter(p=>p.d===null||p.d<=50).sort((a,b)=>(a.d??999)-(b.d??999));
+  list.innerHTML=`<div class="section-label"><span>Open at this spot</span><span>${ppl.length}</span></div>`+(
+    ppl.length? ppl.map(p=>`<button class="person" onclick='renderCompose(${JSON.stringify({id:p.id,name:p.name,tint:p.tint}).replace(/'/g,"&#39;")})'>
+        <div class="pdot t-${p.tint}"></div><div class="pmeta"><div class="name">${esc(p.name)}</div><div class="vibe">${esc(p.vibe)||'Open to a hello'}</div></div>
         <div class="pdist">${p.d===null?'here':'~'+p.d+'m'}</div></button>`).join('')
       : `<div class="empty">No one else is open here yet.<br>Share the spot code <b>${esc(spotLabel)}</b> with the room,<br>or check back in a moment.</div>`)
-    + `<p class="footnote">Distance uses your phone\u2019s location while you\u2019re open. A production build adds ultra-wideband / Bluetooth ranging for room-level accuracy indoors.</p>`;
+    +`<p class="footnote">Distance uses your phone\u2019s location while you\u2019re open. Indoors it\u2019s approximate \u2014 a native build adds ultra-wideband ranging.</p>`;
 }
-function beatNow(){ if(me&&open) db.beat(room,{ id:me.id, name:me.name, vibe:me.vibe, tint:me.tint, ts:Date.now(), open:true, coords }); }
+async function refreshBanner(){ if(view!=='home'||!open) return; const bn=$('hbanner'); if(!bn) return;
+  const { data } = await client.from('vibes').select('id').eq('to_id',me).eq('status','pending').gt('expires_at',new Date().toISOString());
+  const n=(data||[]).length;
+  bn.innerHTML = n? `<button class="banner" onclick="renderIncoming()"><span class="pulse"></span><span><b>${n} ${n>1?'people want':'person wants'} to say hi.</b><br>Tap to decide \u2014 or let it pass.</span></button>`:'';
+}
 
-/* compose + send */
 let chosen=null, target=null;
 function renderCompose(p){ view='compose'; target=p; chosen=null;
-  show(`<div class="panel"><div class="orb-wrap" style="padding:18px 0 0"><div class="orb open t-${p.tint}" style="cursor:default">${esc(p.name[0]||'?')}</div></div>
+  show(`<div class="panel"><div class="orb-wrap" style="padding:18px 0 0"><div class="orb open t-${p.tint}" style="cursor:default">${esc((p.name[0]||'?').toUpperCase())}</div></div>
     <h2>Vibe ${esc(p.name)}?</h2>
-    <p class="lede">${esc(p.name)} gets a quiet nudge with your name. They can wave you over, or let it pass — you\u2019ll never see a \u201cno.\u201d</p>
+    <p class="lede">${esc(p.name)} gets a quiet nudge with your name. They can wave you over, or let it pass \u2014 you\u2019ll never see a \u201cno.\u201d</p>
     <div class="opener"><div class="lbl">Add an opener (optional)</div><div class="chips" id="chips">
       ${openers.map((o,i)=>`<button class="chip" onclick="pickOpener(${i},this)">${o}</button>`).join('')}</div></div>
     <div class="btn-row"><button class="btn btn-ghost" onclick="renderHome()">Back</button>
@@ -264,81 +239,72 @@ function renderCompose(p){ view='compose'; target=p; chosen=null;
 }
 function pickOpener(i,el){ const s=el.classList.contains('sel'); document.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel')); if(!s){el.classList.add('sel'); chosen=openers[i]} else chosen=null; }
 async function doSend(){
-  const v={ from:{id:me.id,name:me.name,tint:me.tint}, to:{id:target.id,name:target.name,tint:target.tint},
-            opener:chosen||'', ts:Date.now(), expiresAt:Date.now()+TIMEOUT*1000, status:'pending' };
-  await db.sendVibe(room,v); renderWaiting(target);
+  const exp=new Date(Date.now()+TIMEOUT*1000).toISOString();
+  const { data, error } = await client.from('vibes').insert({ spot:room, from_id:me, from_name:profile.name, from_tint:profile.tint, to_id:target.id, opener:chosen||'', status:'pending', expires_at:exp }).select().single();
+  if(error){ toast('Could not send \u2014 try again'); return; }
+  currentVibe={ id:data.id, p:target, expiresAt:Date.now()+TIMEOUT*1000 };
+  renderWaiting(target);
 }
-
-/* waiting (sender) */
-function renderWaiting(p){ view='waiting'; ticket={room,toId:p.id,fromId:me.id,p,total:TIMEOUT};
+function renderWaiting(p){ view='waiting';
   show(`<div class="panel">${ringSvg(TIMEOUT,TIMEOUT,esc(p.name))}
     <h2>${esc(p.name)}\u2019s deciding</h2>
-    <p class="lede">${chosen?`\u201c${esc(chosen)}\u201d sent. `:''}No pressure either way — go back to your coffee.</p>
+    <p class="lede">${chosen?`\u201c${esc(chosen)}\u201d sent. `:''}No pressure either way \u2014 go back to your coffee.</p>
     <div class="btn-row"><button class="btn btn-ghost" onclick="cancelWaiting()">Cancel quietly</button></div></div>`);
 }
-async function cancelWaiting(){ if(ticket) await db.dropVibe(ticket.room,ticket.toId,ticket.fromId); ticket=null; renderHome(); }
-async function syncWaiting(){ if(view!=='waiting'||!ticket) return;
-  const v=await db.getVibe(ticket.room,ticket.toId,ticket.fromId);
-  if(!v){ ticket=null; return renderFaded(ticket?.p||{name:'They'}); }            // dropped = quiet pass
-  if(v.status==='accepted'){ const pp=ticket.p; ticket=null; await db.dropVibe(v.from.id===me.id?room:room,v.to.id,v.from.id); return renderMatched(pp,v.findMe,v.to.coords?distM(coords,v.to.coords):null); }
-  if(Date.now()>=v.expiresAt){ const pp=ticket.p; await db.dropVibe(ticket.room,ticket.toId,ticket.fromId); ticket=null; return renderFaded(pp); }
-}
-function renderFaded(p){ view='faded';
+async function cancelWaiting(){ if(currentVibe){ await client.from('vibes').delete().eq('id',currentVibe.id); currentVibe=null; } renderHome(); }
+function renderFaded(p){ view='faded'; currentVibe=null;
   show(`<div class="panel"><div class="orb-wrap" style="padding:24px 0 0"><div class="orb closed" style="cursor:default;animation:none;opacity:.7">\u00b7</div></div>
     <h2>It quietly passed</h2>
-    <p class="lede">${esc(p.name)} is heads down right now. Nothing was sent back, nothing logged — maybe another time.</p>
+    <p class="lede">${esc(p.name)} is heads down right now. Nothing was sent back, nothing logged \u2014 maybe another time.</p>
     <div class="btn-row"><button class="btn btn-primary" onclick="renderHome()">Back to the room</button></div></div>`);
 }
 function renderMatched(p,findMe,d){ view='matched';
+  if(currentVibe){ client.from('vibes').delete().eq('id',currentVibe.id); currentVibe=null; }
   show(`<div class="panel"><div class="orb-wrap" style="padding:20px 0 0"><div class="orb t-sage" style="cursor:default;color:#1c2a1c">hi</div></div>
     <h2 style="color:var(--sage)">You\u2019re clear to say hi</h2>
     <p class="lede">${esc(p.name)} would like to meet you. Walk over whenever you\u2019re ready.</p>
-    <div class="handoff">
-      <div class="row"><div class="k">Who</div><div class="v">${esc(p.name)}</div></div>
+    <div class="handoff"><div class="row"><div class="k">Who</div><div class="v">${esc(p.name)}</div></div>
       ${findMe?`<div class="row"><div class="k">Find them</div><div class="v">${esc(findMe)}</div></div>`:''}
       ${d!=null?`<div class="row"><div class="k">Distance</div><div class="v">~${d}m from you</div></div>`:''}</div>
-    <p class="footnote">No chat thread. introvibe handed you a green light and steps back — the conversation belongs to the room.</p>
+    <p class="footnote">No chat thread. introvibe handed you a green light and steps back \u2014 the conversation belongs to the room.</p>
     <div class="btn-row"><button class="btn btn-sage" onclick="renderHome()">Done</button></div></div>`);
 }
 
-/* incoming (receiver) */
-let inbox=[];
-async function renderIncoming(){ view='incoming';
-  inbox=(await db.incoming(room,me.id)).filter(v=>v.status==='pending'&&Date.now()<v.expiresAt).sort((a,b)=>b.ts-a.ts);
-  if(!inbox.length){ return renderHome(); }
-  const v=inbox[0], left=Math.max(0,Math.round((v.expiresAt-Date.now())/1000));
-  show(`<div class="panel">${ringSvg(left,TIMEOUT,'to decide')}
-    <h2>${esc(v.from.name)} would like to say hi</h2>
-    <p class="lede">${v.opener?`\u201c${esc(v.opener)}\u201d`:'No message — just a hello.'}${inbox.length>1?`<br><span style="color:var(--faint)">+${inbox.length-1} more waiting</span>`:''}</p>
-    <div class="opener"><div class="lbl">Help them find you (optional)</div>
-      <input id="findme" maxlength="48" placeholder="e.g. green jacket, by the window"
-        style="width:100%;font-family:var(--sans);font-size:14px;color:var(--text);background:var(--surface-2);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:12px"></div>
-    <p class="footnote" style="margin-top:14px">Do nothing and it simply lapses. They\u2019re never told you said no.</p>
-    <div class="btn-row"><button class="btn btn-ghost" onclick="recvDecline()">Not now</button>
-      <button class="btn btn-sage" onclick="recvAccept()">Let them say hi</button></div></div>`);
+async function renderIncoming(){ view='incoming'; await loadIncoming(true); }
+async function loadIncoming(rerender){
+  const { data } = await client.from('vibes').select('*').eq('to_id',me).eq('status','pending').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false});
+  inbox=data||[];
+  if(view!=='incoming') return;
+  if(!inbox.length) return renderHome();
+  if(rerender){ const v=inbox[0], left=Math.max(0,Math.round((new Date(v.expires_at).getTime()-Date.now())/1000));
+    show(`<div class="panel">${ringSvg(left,TIMEOUT,'to decide')}
+      <h2>${esc(v.from_name)} would like to say hi</h2>
+      <p class="lede">${v.opener?`\u201c${esc(v.opener)}\u201d`:'No message \u2014 just a hello.'}${inbox.length>1?`<br><span style="color:var(--faint)">+${inbox.length-1} more waiting</span>`:''}</p>
+      <div class="opener"><div class="lbl">Help them find you (optional)</div>
+        <input id="findme" maxlength="48" placeholder="e.g. green jacket, by the window"></div>
+      <p class="footnote" style="margin-top:14px">Do nothing and it simply lapses. They\u2019re never told you said no.</p>
+      <div class="btn-row"><button class="btn btn-ghost" onclick="recvDecline()">Not now</button>
+        <button class="btn btn-sage" onclick="recvAccept()">Let them say hi</button></div></div>`);
+  }
 }
 async function recvAccept(){ const v=inbox[0]; if(!v) return renderHome();
-  v.status='accepted'; v.findMe=($('findme')?.value||'').trim(); v.to.coords=coords;
-  await db.sendVibe(room,v);
+  const findMe=($('findme')?.value||'').trim();
+  await client.from('vibes').update({ status:'accepted', find_me:findMe, to_lat:coords?.lat??null, to_lng:coords?.lng??null }).eq('id',v.id);
   view='recv-done';
   show(`<div class="panel"><div class="orb-wrap" style="padding:26px 0 0"><div class="orb t-sage" style="cursor:default;color:#1c2a1c">hi</div></div>
-    <h2 style="color:var(--sage)">You let ${esc(v.from.name)} over</h2>
+    <h2 style="color:var(--sage)">You let ${esc(v.from_name)} over</h2>
     <p class="lede">They\u2019ve got the green light and they\u2019re on their way. Look up when you\u2019re ready.</p>
     <div class="btn-row"><button class="btn btn-sage" onclick="renderHome()">Done</button></div></div>`);
 }
-async function recvDecline(){ const v=inbox[0]; if(v) await db.dropVibe(room,v.to.id,v.from.id);   // drop = quiet pass for sender
+async function recvDecline(){ const v=inbox[0]; if(v) await client.from('vibes').delete().eq('id',v.id);
   view='recv-done';
   show(`<div class="panel"><div class="orb-wrap" style="padding:26px 0 0"><div class="orb closed" style="cursor:default;animation:none;opacity:.7">\u00b7</div></div>
     <h2>Let it pass</h2>
-    <p class="lede">Nothing was sent. From their side it just faded — they won\u2019t know it was you, and won\u2019t feel turned down.</p>
+    <p class="lede">Nothing was sent. From their side it just faded \u2014 they won\u2019t know it was you, and won\u2019t feel turned down.</p>
     <div class="btn-row"><button class="btn btn-primary" onclick="renderHome()">Back to the room</button></div></div>`);
 }
-function syncIncoming(){ if(view!=='incoming'||!inbox.length) return;
-  const v=inbox[0], left=Math.round((v.expiresAt-Date.now())/1000);
-  if(left<=0) return renderIncoming(); ringSet(left,TIMEOUT);
-}
 
-/* spot sheet */
+/* ====================== spot picker ====================== */
 function openSpotSheet(){
   const bg=document.createElement('div'); bg.className='sheet-bg'; bg.onclick=e=>{ if(e.target===bg) bg.remove() };
   bg.innerHTML=`<div class="sheet"><h3>Where are you?</h3>
@@ -348,34 +314,76 @@ function openSpotSheet(){
       <button class="btn btn-primary" onclick="applySpot()">Join spot</button></div></div>`;
   document.querySelector('.phone').appendChild(bg);
 }
-async function applySpot(){ const code=sanitize($('s_code').value); room=code; spotLabel=code; coords=null;
-  document.querySelector('.sheet-bg')?.remove(); $('spotname').textContent=spotLabel; if(open){ beatNow(); } refreshHome(); }
-function useLocation(btn){ if(!navigator.geolocation){ toast('Location not available'); return; } btn.textContent='Locating…'; btn.disabled=true;
-  navigator.geolocation.getCurrentPosition(pos=>{ coords={lat:pos.coords.latitude,lng:pos.coords.longitude};
+async function applySpot(){ room=sanitize($('s_code').value); spotLabel=room; coords=null;
+  document.querySelector('.sheet-bg')?.remove(); $('spotname').textContent=spotLabel;
+  if(open){ await joinPresence(); } refreshHomeList(); refreshBanner(); }
+function useLocation(btn){ if(!navigator.geolocation){ toast('Location not available'); return; } btn.textContent='Locating\u2026'; btn.disabled=true;
+  navigator.geolocation.getCurrentPosition(async pos=>{ coords={lat:pos.coords.latitude,lng:pos.coords.longitude};
       room='GEO'+geohash(coords.lat,coords.lng,7); spotLabel='Near you';
-      document.querySelector('.sheet-bg')?.remove(); $('spotname').textContent=spotLabel; if(open){ beatNow(); } refreshHome(); toast('Joined the spot near you'); },
-    ()=>{ btn.textContent='Use my location'; btn.disabled=false; toast('Couldn\u2019t get location — use a code'); }, {enableHighAccuracy:true,timeout:8000}); }
+      document.querySelector('.sheet-bg')?.remove(); $('spotname').textContent=spotLabel;
+      if(open){ await joinPresence(); } refreshHomeList(); toast('Joined the spot near you'); },
+    ()=>{ btn.textContent='Use my location'; btn.disabled=false; toast('Couldn\u2019t get location \u2014 use a code'); }, {enableHighAccuracy:true,timeout:8000}); }
 
-/* ============================ loop + boot ============================ */
-function startLoop(){ if(loop) return; loop=setInterval(async()=>{
-  tick++;
-  if(view==='waiting'&&ticket){ const left=Math.round((ticket.expiresAt? (ticket.expiresAt-Date.now())/1000 : TIMEOUT)); }
-  // 1s UI for rings
-  if(view==='waiting'&&ticket){ const v=ticket; const num=$('ringnum'); /* ring updated on sync */ }
-  if(view==='incoming') syncIncoming();
-  // 3s storage sync
-  if(tick%3===0){
-    if(open&&me) beatNow();
-    if(view==='home') refreshHome();
-    else if(view==='waiting'){ const v=await db.getVibe(room,ticket?.toId,ticket?.fromId); if(ticket){ const left=Math.round(((v?.expiresAt||ticket.expiresAt)-Date.now())/1000); ringSet(left,TIMEOUT); } await syncWaiting(); }
+/* ====================== realtime layer ====================== */
+async function joinPresence(){
+  if(presenceChan){ await client.removeChannel(presenceChan); presenceChan=null; }
+  presenceChan=client.channel('spot_'+room,{ config:{ presence:{ key:me } } });
+  presenceChan.on('presence',{event:'sync'},rebuildNearby);
+  presenceChan.subscribe(async st=>{ if(st==='SUBSCRIBED') await trackMe(); });
+}
+async function trackMe(){ if(presenceChan&&open) await presenceChan.track({ id:me, name:profile.name, vibe:profile.vibe, tint:profile.tint, open:true, lat:coords?.lat??null, lng:coords?.lng??null }); }
+async function leavePresence(){ if(presenceChan){ try{ await presenceChan.untrack(); }catch(e){} await client.removeChannel(presenceChan); presenceChan=null; } }
+function rebuildNearby(){ const state=presenceChan?.presenceState()||{}; const arr=[];
+  for(const k in state){ for(const m of state[k]){ if(m.id&&m.id!==me&&m.open) arr.push(m); } }
+  nearby=arr; if(view==='home') refreshHomeList();
+}
+async function joinVibes(){
+  if(vibesChan){ await client.removeChannel(vibesChan); vibesChan=null; }
+  vibesChan=client.channel('vibes_'+me)
+    .on('postgres_changes',{event:'*',schema:'public',table:'vibes',filter:'to_id=eq.'+me},onIncoming)
+    .on('postgres_changes',{event:'*',schema:'public',table:'vibes',filter:'from_id=eq.'+me},onOutgoing);
+  vibesChan.subscribe();
+}
+async function leaveVibes(){ if(vibesChan){ await client.removeChannel(vibesChan); vibesChan=null; } }
+function onIncoming(payload){ if(view==='home') refreshBanner(); else if(view==='incoming') loadIncoming(true); }
+function onOutgoing(payload){ if(!currentVibe) return; const row=payload.new||payload.old; if(!row||row.id!==currentVibe.id) return;
+  if(payload.eventType==='DELETE'){ return renderFaded(currentVibe.p); }
+  if(payload.new&&payload.new.status==='accepted'){ const p=currentVibe.p, fm=payload.new.find_me;
+    const d=(payload.new.to_lat!=null&&coords)?distM(coords,{lat:payload.new.to_lat,lng:payload.new.to_lng}):null;
+    return renderMatched(p,fm,d); }
+}
+
+/* ====================== 1s ticker: rings + safety polling ====================== */
+let pollAcc=0;
+function startTicker(){ if(ticker) return; ticker=setInterval(async()=>{
+  if(view==='waiting'&&currentVibe){ const left=Math.round((currentVibe.expiresAt-Date.now())/1000); ringSet(left,TIMEOUT);
+    if(left<=0){ await client.from('vibes').delete().eq('id',currentVibe.id); return renderFaded(currentVibe.p); } }
+  if(view==='incoming'&&inbox[0]){ const left=Math.round((new Date(inbox[0].expires_at).getTime()-Date.now())/1000);
+    if(left<=0) return loadIncoming(true); ringSet(left,TIMEOUT); }
+  pollAcc++; if(pollAcc>=4){ pollAcc=0;
+    if(view==='waiting'&&currentVibe){
+      const { data }=await client.from('vibes').select('*').eq('id',currentVibe.id).maybeSingle();
+      if(!data) return renderFaded(currentVibe.p);
+      if(data.status==='accepted'){ const d=(data.to_lat!=null&&coords)?distM(coords,{lat:data.to_lat,lng:data.to_lng}):null; return renderMatched(currentVibe.p,data.find_me,d); }
+    }
+    if(open&&presenceChan) trackMe();
   }
 },1000); }
-window.addEventListener('beforeunload',()=>{ if(me&&open) db.leave(room,me.id); });
-window.addEventListener('pagehide',()=>{ if(me&&open) db.leave(room,me.id); });
 
+window.addEventListener('pagehide',()=>{ if(open) leavePresence(); });
+
+/* ====================== boot ====================== */
 (async function boot(){
-  me=await db.getMe();
-  if(me){ draftTint=me.tint; renderHome(); } else { renderRegister(); }
-  startLoop();
+  if(!CONFIGURED) return renderSetup();
+  if(!window.supabase){ return renderError('The Supabase library didn\u2019t load.','Check your internet connection and reload.'); }
+  client=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  let session=null;
+  try{ const r=await client.auth.getSession(); session=r.data.session;
+    if(!session){ const a=await client.auth.signInAnonymously(); if(a.error) throw a.error; session=a.data.session; }
+  }catch(e){ return renderError(e.message||'Sign-in failed.','Make sure Anonymous sign-ins are enabled in your Supabase Authentication settings.'); }
+  me=session.user.id; profile=loadProfile(); startTicker();
+  if(profile){ draftTint=profile.tint; renderHome(); } else renderRegister();
 })();
 </script>
+</body>
+</html>
